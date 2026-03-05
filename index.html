@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Monitoring Kesehatan Atlet</title>
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-database.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body { font-family: sans-serif; background: #f4f7f6; text-align: center; }
+        .container { display: flex; justify-content: space-around; padding: 20px; }
+        .card { background: white; padding: 20px; border-radius: 15px; box-shadow: 0 4px 8px rgba(0,0,0,0.1); width: 40%; }
+        h1 { color: #2c3e50; }
+        .value { font-size: 48px; font-weight: bold; color: #e74c3c; }
+        .unit { font-size: 18px; color: #7f8c8d; }
+    </style>
+</head>
+<body>
+
+    <h1>Dashboard Real-Time BPM & SpO2</h1>
+    
+    <div class="container">
+        <div class="card">
+            <h3>Heart Rate (BPM)</h3>
+            <div id="bpm-val" class="value">0</div>
+            <span class="unit">Bpm</span>
+        </div>
+        <div class="card">
+            <h3>Blood Oxygen (SpO2)</h3>
+            <div id="spo2-val" class="value" style="color: #2980b9;">0</div>
+            <span class="unit">%</span>
+        </div>
+    </div>
+
+    <div style="width: 80%; margin: auto; background: white; padding: 20px; border-radius: 15px;">
+        <canvas id="myChart"></canvas>
+    </div>
+
+    <script>
+        // MASUKKAN KONFIGURASI FIREBASE KAMU DI SINI
+        const firebaseConfig = {
+            apiKey: "AIzaSyCCwmQRLbeoIzWG4ubwMwO3AGODX06icac",
+            databaseURL: "https://ta-elka-default-rtdb.asia-southeast1.firebasedatabase.app/"
+        };
+
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.database().ref("/monitoring/data");
+
+        // Setup Grafik
+        const ctx = document.getElementById('myChart').getContext('2d');
+        const myChart = new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: [],
+                datasets: [{
+                    label: 'BPM',
+                    data: [],
+                    borderColor: '#e74c3c',
+                    fill: false
+                }, {
+                    label: 'SpO2',
+                    data: [],
+                    borderColor: '#2980b9',
+                    fill: false
+                }]
+            }
+        });
+
+        // Ambil data dari Firebase (Limit 10 data terakhir)
+        db.limitToLast(10).on("value", (snapshot) => {
+            const data = snapshot.val();
+            const labels = [];
+            const bpmData = [];
+            const spo2Data = [];
+
+            for (let id in data) {
+                labels.push(new Date(data[id].timestamp).toLocaleTimeString());
+                bpmData.push(data[id].bpm);
+                spo2Data.push(data[id].spo2);
+                
+                // Update angka besar
+                document.getElementById("bpm-val").innerText = data[id].bpm;
+                document.getElementById("spo2-val").innerText = data[id].spo2;
+            }
+
+            myChart.data.labels = labels;
+            myChart.data.datasets[0].data = bpmData;
+            myChart.data.datasets[1].data = spo2Data;
+            myChart.update();
+        });
+    </script>
+</body>
+</html>
